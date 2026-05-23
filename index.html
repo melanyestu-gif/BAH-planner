@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BAH Planner">
+<meta name="theme-color" content="#1a1a18">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<title>Brows At Home — Planificador</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500&family=Jost:wght@200;300;400&display=swap" rel="stylesheet">
+<style>
+  :root{--cream:#f5f0e8;--beige:#e8dfc8;--beige-dark:#d4c9a8;--gold:#9a8c6a;--ink:#1a1a18;--ink-light:#5a5648;--tab-bg:#1a1a18;--tab-text:#c9bc96;--line:#ddd5bc;}
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;overflow:hidden;}
+  body{background:var(--ink);font-family:'Jost',sans-serif;display:flex;flex-direction:column;}
+
+  /* TOP BAR */
+  .topbar{background:var(--ink);display:flex;align-items:center;padding:12px 16px 8px;gap:12px;flex-shrink:0;padding-top:env(safe-area-inset-top, 12px);}
+  .topbar-logo{width:36px;height:36px;flex-shrink:0;}
+  .topbar-info{flex:1;}
+  .topbar-name{font-family:'Cormorant Garamond',serif;font-size:13px;font-weight:300;letter-spacing:4px;color:#c9bc96;text-transform:uppercase;}
+  .topbar-tag{font-size:7px;letter-spacing:2.5px;color:#4a4a46;text-transform:uppercase;margin-top:1px;}
+
+  /* BOTTOM NAV */
+  .bottom-nav{background:var(--ink);border-top:1px solid #2a2a28;display:flex;flex-shrink:0;padding-bottom:env(safe-area-inset-bottom,0);}
+  .nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 4px;cursor:pointer;transition:all 0.2s;gap:3px;border:none;background:none;}
+  .nav-item.active .nav-icon{color:#c9bc96;}
+  .nav-item.active .nav-label{color:#c9bc96;}
+  .nav-icon{font-size:16px;color:#3a3a36;transition:color 0.2s;}
+  .nav-label{font-size:7px;letter-spacing:1.5px;color:#3a3a36;text-transform:uppercase;transition:color 0.2s;}
+
+  /* MAIN CONTENT */
+  .main{flex:1;overflow:hidden;position:relative;background:var(--cream);}
+  .screen{display:none;height:100%;overflow-y:auto;padding:22px 20px 16px;}
+  .screen.active{display:block;}
+  .screen::-webkit-scrollbar{width:3px;}
+  .screen::-webkit-scrollbar-thumb{background:var(--beige-dark);}
+
+  /* SECTION HEADERS */
+  .screen-title{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:300;letter-spacing:6px;color:var(--ink);text-transform:uppercase;margin-bottom:4px;}
+  .screen-line{width:40px;height:1px;background:var(--gold);margin-bottom:18px;}
+  .section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid var(--ink);}
+  .section-head-title{font-family:'Cormorant Garamond',serif;font-size:17px;font-weight:300;letter-spacing:4px;color:var(--ink);text-transform:uppercase;}
+
+  /* INDEX */
+  .index-deco{font-size:11px;color:var(--gold);margin-bottom:4px;}
+  .index-grid{display:grid;grid-template-columns:1fr 1fr;gap:0;}
+  .index-item{padding:13px 10px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;align-items:center;gap:7px;transition:background 0.15s;}
+  .index-item:nth-child(odd){border-right:1px solid var(--line);}
+  .index-item:active{background:rgba(26,26,24,0.06);}
+  .index-dot{width:4px;height:4px;background:var(--gold);border-radius:50%;flex-shrink:0;}
+  .index-label{font-size:8.5px;font-weight:300;letter-spacing:2px;color:var(--ink-light);text-transform:uppercase;}
+  .add-page-btn{display:flex;align-items:center;gap:8px;padding:12px 10px;border:1px dashed var(--beige-dark);cursor:pointer;margin-top:10px;transition:all 0.2s;background:none;width:100%;}
+  .add-page-btn:active{background:rgba(26,26,24,0.05);}
+  .add-icon{font-size:14px;color:var(--gold);}
+
+  /* FORMS */
+  .form-block{border:1px solid var(--beige-dark);padding:16px;background:rgba(232,223,200,0.1);margin-bottom:14px;}
+  .form-row{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;}
+  .field{margin-bottom:13px;}
+  .field-label{font-size:7.5px;letter-spacing:2px;color:var(--gold);text-transform:uppercase;margin-bottom:4px;display:block;font-weight:300;}
+  .field-input{width:100%;border:none;border-bottom:1px solid var(--beige-dark);background:transparent;font-family:'Jost',sans-serif;font-size:13px;color:var(--ink);outline:none;padding:5px 2px;}
+  .field-input:focus{border-color:var(--ink);}
+  .field-select{width:100%;border:none;border-bottom:1px solid var(--beige-dark);background:transparent;font-family:'Jost',sans-serif;font-size:12px;color:var(--ink);outline:none;padding:5px 2px;}
+  .field-textarea{width:100%;border:1px solid var(--beige-dark);background:transparent;font-family:'Jost',sans-serif;font-size:12px;color:var(--ink);outline:none;padding:8px;resize:none;}
+  .field-textarea:focus{border-color:var(--ink);}
+  .form-subtitle{font-family:'Cormorant Garamond',serif;font-size:12px;letter-spacing:3px;color:var(--ink);text-transform:uppercase;margin:14px 0 10px;border-bottom:1px solid var(--line);padding-bottom:4px;}
+  .check-item{display:flex;align-items:flex-start;gap:8px;font-size:11px;color:var(--ink-light);line-height:1.5;margin-bottom:8px;cursor:pointer;}
+  .check-item input{margin-top:2px;accent-color:var(--ink);flex-shrink:0;}
+  .sig-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px;}
+  .sig-box{border-top:1px solid var(--ink);padding-top:6px;}
+  .sig-label{font-size:7.5px;letter-spacing:2px;color:var(--gold);text-transform:uppercase;}
+  .sig-line{width:100%;height:36px;border-bottom:1px solid var(--beige-dark);margin-top:4px;}
+
+  /* DAILY */
+  .date-bar{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
+  .date-lbl{font-size:8px;letter-spacing:2px;color:var(--gold);text-transform:uppercase;}
+  .date-inp{border:none;border-bottom:1px solid var(--beige-dark);background:transparent;font-family:'Cormorant Garamond',serif;font-size:16px;color:var(--ink);outline:none;flex:1;}
+  .time-block{display:flex;align-items:stretch;border-bottom:1px solid var(--line);}
+  .time-lbl{font-size:8px;color:var(--gold);width:44px;flex-shrink:0;padding:11px 6px 11px 0;text-align:right;}
+  .time-inp{flex:1;border:none;background:transparent;font-family:'Jost',sans-serif;font-size:12px;color:var(--ink);outline:none;padding:11px 6px;}
+  .time-inp:focus{background:rgba(26,26,24,0.03);}
+  .time-inp::placeholder{color:#ccc8b8;}
+
+  /* CALENDAR */
+  .cal-nav{display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+  .cal-month{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:300;letter-spacing:4px;color:var(--ink);flex:1;text-transform:uppercase;}
+  .cal-btn{background:none;border:1px solid var(--beige-dark);color:var(--gold);width:28px;height:28px;border-radius:50%;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;}
+  .cal-btn:active{background:var(--ink);color:var(--beige);}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;}
+  .cal-hdr{font-size:8px;color:var(--gold);text-align:center;padding:5px 0;text-transform:uppercase;font-weight:300;}
+  .cal-day{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--ink-light);cursor:pointer;border-radius:50%;font-weight:300;}
+  .cal-day:active{background:var(--beige);}
+  .cal-day.today{background:var(--ink);color:var(--beige);}
+  .cal-day.empty{cursor:default;}
+
+  /* YEARLY */
+  .year-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+  .mini-name{font-family:'Cormorant Garamond',serif;font-size:10px;letter-spacing:2px;color:var(--ink);text-transform:uppercase;margin-bottom:4px;text-align:center;}
+  .mini-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;}
+  .mini-hdr{font-size:6px;color:var(--gold);text-align:center;padding:2px 0;}
+  .mini-d{font-size:7.5px;color:var(--ink-light);text-align:center;padding:2px 0;border-radius:50%;}
+  .mini-d.today{background:var(--ink);color:var(--beige);}
+
+  /* FINANCE */
+  .fin-table{width:100%;border-collapse:collapse;margin-bottom:10px;}
+  .fin-table th{font-size:8px;letter-spacing:2px;color:var(--gold);text-transform:uppercase;padding:8px 5px;border-bottom:1px solid var(--beige-dark);text-align:left;font-weight:300;}
+  .fin-table td{padding:7px 5px;border-bottom:1px solid var(--line);}
+  .fin-table input{border:none;background:transparent;font-family:'Jost',sans-serif;font-size:12px;color:var(--ink);outline:none;width:100%;}
+  .fin-total{display:flex;justify-content:flex-end;align-items:baseline;gap:12px;margin-top:10px;padding-top:10px;border-top:1px solid var(--ink);}
+  .fin-total-lbl{font-size:8px;letter-spacing:2px;color:var(--gold);text-transform:uppercase;}
+  .fin-total-val{font-family:'Cormorant Garamond',serif;font-size:22px;color:var(--ink);}
+  .add-btn{margin-top:10px;font-size:8px;letter-spacing:2px;color:var(--gold);cursor:pointer;background:none;border:1px dashed var(--beige-dark);font-family:'Jost',sans-serif;padding:7px 14px;text-transform:uppercase;width:100%;}
+  .add-btn:active{background:var(--ink);color:var(--beige);border-style:solid;border-color:var(--ink);}
+
+  /* INVENTORY */
+  .inv-table{width:100%;border-collapse:collapse;}
+  .inv-table th{font-size:8px;letter-spacing:2px;color:var(--gold);text-transform:uppercase;padding:8px 4px;border-bottom:1px solid var(--beige-dark);text-align:left;font-weight:300;}
+  .inv-table td{padding:7px 4px;border-bottom:1px solid var(--line);}
+  .inv-table input{border:none;background:transparent;font-family:'Jost',sans-serif;font-size:11px;color:var(--ink);outline:none;width:100%;}
+
+  /* NOTES */
+  .note-line{border-bottom:1px solid var(--line);padding:12px 4px;}
+  .note-line input{width:100%;border:none;background:transparent;font-family:'Jost',sans-serif;font-size:13px;color:var(--ink);outline:none;}
+  .note-line input::placeholder{color:#ccc8b8;font-style:italic;font-size:12px;}
+
+  /* CUSTOM PAGES */
+  .custom-textarea{width:100%;min-height:400px;border:none;background:transparent;font-family:'Jost',sans-serif;font-size:13px;color:var(--ink);outline:none;resize:none;line-height:2.4;background-image:repeating-linear-gradient(to bottom,transparent,transparent calc(2.4em - 1px),var(--line) calc(2.4em - 1px),var(--line) 2.4em);background-size:100% 2.4em;}
+  .custom-textarea::placeholder{color:#ccc8b8;font-style:italic;}
+
+  /* MODAL */
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:200;display:none;align-items:center;justify-content:center;padding:20px;}
+  .modal-overlay.open{display:flex;}
+  .modal{background:var(--cream);padding:28px 24px;width:100%;max-width:340px;border-radius:4px;}
+  .modal-title{font-family:'Cormorant Garamond',serif;font-size:18px;letter-spacing:4px;color:var(--ink);text-transform:uppercase;margin-bottom:16px;}
+  .modal-inp{width:100%;border:none;border-bottom:1px solid var(--beige-dark);background:transparent;font-family:'Jost',sans-serif;font-size:14px;color:var(--ink);outline:none;padding:6px 2px;margin-bottom:22px;}
+  .modal-inp:focus{border-color:var(--ink);}
+  .modal-btns{display:flex;gap:10px;justify-content:flex-end;}
+  .modal-btn{font-size:8px;letter-spacing:2px;font-family:'Jost',sans-serif;padding:8px 16px;cursor:pointer;border:1px solid var(--beige-dark);background:none;color:var(--gold);text-transform:uppercase;}
+  .modal-btn.primary{background:var(--ink);color:var(--beige);border-color:var(--ink);}
+
+  /* RESULT BOX */
+  .result-box{border:1px solid var(--beige-dark);padding:14px;background:rgba(232,223,200,0.1);margin-top:12px;}
+  .result-title{font-family:'Cormorant Garamond',serif;font-size:13px;letter-spacing:3px;color:var(--ink);text-transform:uppercase;margin-bottom:10px;text-align:center;}
+</style>
+</head>
+<body>
+
+<!-- Modal nueva hoja -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-title">Nueva Hoja</div>
+    <input class="modal-inp" id="newPageName" type="text" placeholder="Nombre de la hoja...">
+    <div class="modal-btns">
+      <button class="modal-btn" onclick="closeModal()">Cancelar</button>
+      <button class="modal-btn primary" onclick="createCustomPage()">Crear</button>
+    </div>
+  </div>
+</div>
+
+<!-- Top bar -->
+<div class="topbar">
+  <svg class="topbar-logo" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#1a1a18" stroke="#9a8c6a" stroke-width="1.5"/><text x="50" y="46" text-anchor="middle" font-family="Georgia,serif" font-size="26" font-weight="700" fill="#f5f0e8" letter-spacing="2">BAH</text><text x="50" y="60" text-anchor="middle" font-family="Georgia,serif" font-size="7" fill="#9a8c6a" letter-spacing="3">BROWS AT HOME</text></svg>
+  <div class="topbar-info">
+    <div class="topbar-name">Brows At Home</div>
+    <div class="topbar-tag">Planificador Digital</div>
+  </div>
+</div>
+
+<!-- Main -->
+<div class="main">
+
+  <!-- ÍNDICE -->
+  <div class="screen active" id="screen-index">
+    <div class="screen-title">ÍNDICE</div>
+    <div class="index-deco">✦</div>
+    <div class="screen-line"></div>
+    <div class="index-grid" id="indexGrid">
+      <div class="index-item" onclick="showScreen('daily')"><span class="index-dot"></span><span class="index-label">Planificador Diario</span></div>
+      <div class="index-item" onclick="showScreen('income')"><span class="index-dot"></span><span class="index-label">Ingresos</span></div>
+      <div class="index-item" onclick="showScreen('monthly')"><span class="index-dot"></span><span class="index-label">Planificador Mensual</span></div>
+      <div class="index-item" onclick="showScreen('expense')"><span class="index-dot"></span><span class="index-label">Gastos</span></div>
+      <div class="index-item" onclick="showScreen('yearly')"><span class="index-dot"></span><span class="index-label">Calendario Anual</span></div>
+      <div class="index-item" onclick="showScreen('inventory')"><span class="index-dot"></span><span class="index-label">Inventario</span></div>
+      <div class="index-item" onclick="showScreen('aftercare')"><span class="index-dot"></span><span class="index-label">Tarjeta de Cuidado</span></div>
+      <div class="index-item" onclick="showScreen('intake')"><span class="index-dot"></span><span class="index-label">Ficha de Cliente</span></div>
+      <div class="index-item" onclick="showScreen('consent')"><span class="index-dot"></span><span class="index-label">Consentimiento</span></div>
+      <div class="index-item" onclick="showScreen('patch')"><span class="index-dot"></span><span class="index-label">Prueba de Parche</span></div>
+      <div class="index-item" onclick="showScreen('notes')"><span class="index-dot"></span><span class="index-label">Notas</span></div>
+      <div class="index-item" style="cursor:default"></div>
+    </div>
+    <button class="add-page-btn" onclick="openModal()">
+      <span class="add-icon">＋</span><span class="index-label">Agregar nueva hoja</span>
+    </button>
+  </div>
+
+  <!-- PLANIFICADOR DIARIO -->
+  <div class="screen" id="screen-daily">
+    <div class="section-head"><div class="section-head-title">Planificador Diario</div><button class="cal-btn" onclick="showScreen('index')" style="font-size:10px;letter-spacing:1px;width:auto;padding:0 10px;border-radius:2px">← Índice</button></div>
+    <div class="date-bar"><span class="date-lbl">Fecha</span><input class="date-inp" type="date" id="dailyDate"></div>
+    <div id="timeBlocks"></div>
+  </div>
+
+  <!-- PLANIFICADOR MENSUAL -->
+  <div class="screen" id="screen-monthly">
+    <div class="section-head"><div class="section-head-title">Planificador Mensual</div><button class="cal-btn" onclick="showScreen('index')" style="font-size:10px;letter-spacing:1px;width:auto;padding:0 10px;border-radius:2px">← Índice</button></div>
+    <div class="cal-nav">
+      <button class="cal-btn" onclick="changeMonth(-1)">‹</button>
+      <div class="cal-month" id="monthName"></div>
+      <button class="cal-btn" onclick="changeMonth(1)">›</button>
+    </div>
+    <div class="cal-grid" id="calendarGrid"></div>
+  </div>
+
+  <!-- CALENDARIO ANUAL -->
+  <div class="screen" id="screen-yearly">
+    <div class="section-head"><div class="section-head-title">Calendario Anual</div><button class="cal-btn" onclick="showScreen('index')" style="font-size:10px;letter-spacing:1px;width:auto;padding:0 10px;border-radius:2px">← Índice</button></div>
+    <div class="year-grid" id="yearGrid"></div>
+  </div>
+
+  <!-- INGRESOS -->
+  <div class="screen" id="screen-income">
+    <div class="section-head"><div class="section-head-title">Ingresos</div><button class="cal-btn" onclick="showScreen('index')" style="font-size:10px;letter-spacing:1px;width:auto;padding:0 10px;border-radius:2px">← Índice</button></div>
+    <table class="fin-table"><thead><tr><th>Fecha</th><th>Cliente</th><th>Servicio</th><th>Monto</th></tr></thead><tbody id="incomeBody"></tbody></table>
+    <button class="add-btn" onclick="addFinRow('income')">+ Agregar Fila</button>
+    <div class="fin-total"><span class="fin-total-lbl">Total Ingresos</span><span class="fin-total-val" id="incomeTotal">$0.00</span></div>
+  </div>
+
+  <!-- GASTOS -->
+  <div class="screen" id="screen-expense">
+    <div class="section-head"><div class="section-head-title">Gastos</div><button class="cal-btn" onclick="showScreen('index')" style="font-size:10px;letter-spacing:1px;width:auto;padding:0 10px;border-radius:2px">← Índice</button></div>
+    <table class="fin-table"><thead><tr><th>Fecha</th><th>Descripción</th><th>Categoría</th><th>Monto</th></tr></thead><tbody id="expenseBody"></tbody></table>
+    <button class="add-btn" onclick="addFinRow('expense')">+ Agregar Fila</button>
+    <div class="fin-total"><span class="fin-total-lbl">Total Gastos</span><span class="fin-total-val" id="expenseTotal">$0.00</span></div>
+  </div>
+
+  <!-- INVENTARIO -->
+  <div class="screen" id="screen-inventory">
+    <div class="section-head"><div class="section-head-title">Inventario</div><button class="cal-btn" onclick="showScreen('index')" style="font-size:10px;letter-spacing:1px;width:auto;padding:0 10px;border-radius:2px">← Índice</button></div>
+    <table class="inv-table"><thead><tr><th style="width:30%">Producto</th><th style="width:20%">Cantidad</th><th style="width:20%">Precio</th><th style="width:30%">Estado</th></tr></thead><tbody id="inventoryBody"></tbody></table>
+    <button class="add-btn" onclick="addInvRow()">+ Agregar Producto</button>
+  </div>
+
+  <!-- TARJETA DE CUIDADO -->
+  <div class="screen" id="screen-aftercare">
+    <div class="section-head"><div class="section-head-title">Tarjeta de Cuidado</div><button class="cal-btn" onclick="showScreen('index')" style="font-size:10px;letter-spacing:1px;width:auto;padding:0 10px;border-radius:2px">← Índice</button></div>
+    <div class="form-block">
+      <div class="form-row">
+        <div class="field"><span class="field-label">Nombre del Cliente</span><input class="field-input" type="text" placeholder="Nombre completo"></div>
+        <div class="field"><span class="field-label">Servicio Realizado</span>
+          <select class="field-select"><option value="">Seleccionar...</option><option>Lifting Coreano de Pestañas</option><option>Lifting Coreano de Pestañas + Tinte</option><option>Perfilado de Cejas</option><option>Tinte de Cejas</option><option>Laminado de Cejas</option><option>Laminado de Cejas + Tinte</option><option>Servicio Combinado</option></select>
+        </div>
+        <div class="field"><span class="field-label">Fecha del Servicio</span><input class="field-input" type="date"></div>
+        <div class="field"><span class="field-label">Próxima Cita</span><input class="field-input" type="date"></div>
+      </div>
+      <div class="form-subtitle">Cuidados Post-Servicio — Pestañas</div>
+      <label class="check-item"><input type="checkbox"> No mojar las pestañas por 24 horas</label>
+      <label class="check-item"><input type="checkbox"> Evitar vapor, sauna y calor por 48 h</label>
+      <label class="check-item"><input type="checkbox"> No usar rímel ni removedor aceitoso por 24 h</label>
+      <label class="check-item"><input type="checkbox"> No rizar mecánicamente las pestañas</label>
+      <label class="check-item"><input type="checkbox"> Aplicar aceite nutritivo después de 48 h</label>
+      <div class="form-subtitle">Cuidados Post-Servicio — Cejas</div>
+      <label class="check-item"><input type="checkbox"> No mojar las cejas por 24 horas</label>
+      <label class="check-item"><input type="checkbox"> Evitar maquillaje en la zona por 24 h</label>
+      <label class="check-item"><input type="checkbox"> No frotar ni exfoliar la zona tratada</label>
+      <label class="check-item"><input type="checkbox"> Evitar sol directo y calor por 48 h</label>
+      <label class="check-item"><input type="checkbox"> Peinar las cejas hacia arriba al despertar</label>
+      <div class="field" style="margin-top:12px"><span class="field-label">Notas Personalizadas</span><textarea class="field-textarea" style="min-height:60px" placeholder="Indicaciones adicionales..."></textarea></div>
+    </div>
+  </div>
+
+  <!-- FICHA DE CLIENTE -->
+  <div class="screen" id="screen-intake">
+    <div class="section-head"><div class="section-head-title">Ficha de Cliente</div><button class="cal-btn" onclick="showScreen('index')" style="font-size:10px;letter-spacing:1px;width:auto;padding:0 10px;border-radius:2px">← Índice</button></div>
+    <div class="form-subtitle" style="margin-top:0">Datos Personales</div>
+    <div class="form-row">
+      <div class="field"><span class="field-label">Nombre Completo</span><input class="field-input" type="text" placeholder="Nombre y apellido"></div>
+      <div class="field"><span class="field-label">Fecha de Nacimiento</span><input class="field-input" type="date"></div>
+      <div class="field"><span class="field-label">Teléfono / WhatsApp</span><input class="field-input" type="tel" placeholder="+52 000 000 0000"></div>
+      <div class="field"><span class="field-label">Instagram</span><input class="field-input" type="text" placeholder="@usuario"></div>
+    </div>
+    <div class="field"><span class="field-label">Correo Electrónico</span><input class="field-input" type="email" placeholder="correo@ejemplo.com"></div>
+    <div class="field"><span class="field-label">¿Cómo nos conoció?</span>
+      <select class="field-select"><option value="">Seleccionar...</option><option>Instagram</option><option>TikTok</option><option>Recomendación</option><option>Facebook</option><option>Google</option><option>Otro</option></select>
+    </div>
+    <div class="form-subtitle">Servicio de Interés</div>
+    <div class="form-row">
+      <div class="field"><span class="field-label">Servicio</span>
+        <select class="field-select"><option value="">Seleccionar...</option><option>Lifting Coreano de Pestañas</option><option>Lifting Coreano de Pestañas + Tinte</option><option>Perfilado de Cejas</option><option>Tinte de Cejas</option><option>Laminado de Cejas</option><option>Laminado de Cejas + Tinte</option><option>Servicio Combinado</option></select>
+      </div>
+      <div class="field"><span class="field-label">Resultado Deseado</span><input class="field-input" type="text" placeholder="Ej. cejas arqueadas, efecto peinado..."></div>
+      <div class="field"><span class="field-label">¿Ha tenido este servicio antes?</span>
+        <select class="field-select"><option value="">Seleccionar...</option><option>Sí, regularmente</option><option>Sí, pocas veces</option><option>No, primera vez</option></select>
+      </div>
+      <div class="field"><span class="field-label">Última vez que lo realizó</span><input class="field-input" type="text" placeholder="Ej. hace 6 semanas"></div>
+    </div>
+    <div class="form-subtitle">Salud e Historial</div>
+    <div class="form-row">
+      <div class="field"><span class="field-label">¿Alergias conocidas?</span><select class="field-select"><option value="">Seleccionar...</option><option>No</option><option>Sí — ver notas</option></select></div>
+      <div class="field"><span class="field-label">¿Lentes de contacto?</span><select class="field-select"><option value="">Seleccionar...</option><option>No</option><option>Sí</option></select></div>
+      <div class="field"><span class="field-label">¿Embarazada o lactando?</span><select class="field-select"><option value="">Seleccionar...</option><option>No</option><option>Sí</option></select></div>
+      <div class="field"><span class="field-label">¿Usa retinol u otros activos?</span><select class="field-select"><option value="">Seleccionar...</option><option>No</option><option>Sí</option></select></div>
+      <div class="field"><span class="field-label">¿Reacciones alérgicas previas?</span><select class="field-select"><option value="">Seleccionar...</option><option>No</option><option>Sí — ver notas</option></select></div>
+      <div class="field"><span class="field-label">¿Piel sensible?</span><select class="field-select"><option value="">Seleccionar...</option><option>No</option><option>Sí — ver notas</option></select></div>
+    </div>
+    <div class="field"><span class="field-label">Notas / Observaciones</span><textarea class="field-textarea" style="min-height:70px" placeholder="Alergias, medicamentos, condiciones relevantes..."></textarea></div>
+  </div>
+
+  <!-- CONSENTIMIENTO -->
+  <div class="screen" id="screen-consent">
+    <div class="section-head"><div class="section-head-title">Consentimiento Informado</div><button class="cal-btn" onclick="showScreen('index')" style="font-size:10px;letter-spacing:1px;width:auto;padding:0 10px;border-radius:2px">← Índice</button></div>
+    <div class="form-row" style="margin-bottom:10px">
+      <div class="field"><span class="field-label">Nombre del Cliente</span><input class="field-input" type="text" placeholder="Nombre completo"></div>
+      <div class="field"><span class="field-label">Servicio</span>
+        <select class="field-select"><option value="">Seleccionar...</option><option>Lifting Coreano de Pestañas</option><option>Lifting Coreano de Pestañas + Tinte</option><option>Perfilado de Cejas</option><option>Tinte de Cejas</option><option>Laminado de Cejas</option><option>Laminado de Cejas + Tinte</option><option>Servicio Combinado</option></select>
+      </div>
+      <div class="field"><span class="field-label">Fecha</span><input class="field-input" type="date"></div>
+    </div>
+    <div class="form-subtitle" style="margin-top:0">Declaraciones del Cliente</div>
+    <label class="check-item"><input type="checkbox"> Entiendo que los resultados pueden variar según mis características naturales de cejas y pestañas.</label>
+    <label class="check-item"><input type="checkbox"> He informado a la técnica sobre todas mis alergias, condiciones de salud y medicamentos actuales.</label>
+    <label class="check-item"><input type="checkbox"> Entiendo que puede ocurrir una reacción alérgica y que la técnica no será responsable si oculté información relevante.</label>
+    <label class="check-item"><input type="checkbox"> Entiendo que debo seguir las indicaciones de cuidado post-servicio para garantizar el resultado.</label>
+    <label class="check-item"><input type="checkbox"> Entiendo que el pago no es reembolsable una vez realizado el servicio.</label>
+    <label class="check-item"><input type="checkbox"> Autorizo el uso de fotografías antes/después para fines de marketing en redes sociales (opcional).</label>
+    <label class="check-item"><input type="checkbox"> He leído y comprendido todos los puntos y acepto los términos del servicio de Brows At Home.</label>
+    <div class="sig-row">
+      <div class="sig-box"><div class="sig-label">Firma del Cliente</div><div class="sig-line"></div><div class="sig-label" style="margin-top:6px">Nombre en molde</div><input class="field-input" type="text" placeholder=""></div>
+      <div class="sig-box"><div class="sig-label">Firma de la Técnica</div><div class="sig-line"></div><div class="sig-label" style="margin-top:6px">Fecha</div><input class="field-input" type="date"></div>
+    </div>
+  </div>
+
+  <!-- PRUEBA DE PARCHE -->
+  <div class="screen" id="screen-patch">
+    <div class="section-head"><div class="section-head-title">Prueba de Parche</div><button class="cal-btn" onclick="showScreen('index')" style="font-size:10px;letter-spacing:1px;width:auto;padding:0 10px;border-radius:2px">← Índice</button></div>
+    <div class="form-row">
+      <div class="field"><span class="field-label">Nombre del Cliente</span><input class="field-input" type="text" placeholder="Nombre completo"></div>
+      <div class="field"><span class="field-label">Fecha de la Prueba</span><input class="field-input" type="date"></div>
+      <div class="field"><span class="field-label">Servicio a Realizar</span>
+        <select class="field-select"><option value="">Seleccionar...</option><option>Lifting Coreano de Pestañas</option><option>Tinte de Pestañas</option><option>Tinte de Cejas</option><option>Laminado de Cejas</option><option>Perfilado de Cejas</option></select>
+      </div>
+      <div class="field"><span class="field-label">Zona de Aplicación</span><input class="field-input" type="text" placeholder="Ej. detrás del oído"></div>
+    </div>
+    <div class="field"><span class="field-label">Productos Utilizados</span><textarea class="field-textarea" style="min-height:52px" placeholder="Nombre y lote de los productos aplicados..."></textarea></div>
+    <div class="form-subtitle">Declaraciones</div>
+    <label class="check-item"><input type="checkbox"> Entiendo que la prueba se realiza para detectar posibles reacciones alérgicas.</label>
+    <label class="check-item"><input type="checkbox"> Debo monitorear la zona por 24–48 horas y reportar cualquier reacción.</label>
+    <label class="check-item"><input type="checkbox"> Entiendo que una reacción puede ocurrir en cualquier momento.</label>
+    <label class="check-item"><input type="checkbox"> He informado sobre mis alergias previas y eximo de responsabilidad a la técnica.</label>
+    <div class="result-box">
+      <div class="result-title">Resultados (24–48 horas después)</div>
+      <label class="check-item"><input type="radio" name="patchResult"> Sin reacción — apta para el servicio ✓</label>
+      <label class="check-item"><input type="radio" name="patchResult"> Con reacción — NO apta para el servicio ✗</label>
+      <div class="field" style="margin-top:10px"><span class="field-label">Observaciones</span><textarea class="field-textarea" style="min-height:44px" placeholder="Describir la reacción si la hubo..."></textarea></div>
+      <div class="field"><span class="field-label">Fecha de Revisión</span><input class="field-input" type="date"></div>
+    </div>
+    <div class="sig-row">
+      <div class="sig-box"><div class="sig-label">Firma del Cliente</div><div class="sig-line"></div><div class="sig-label" style="margin-top:6px">Nombre en molde</div><input class="field-input" type="text" placeholder=""></div>
+      <div class="sig-box"><div class="sig-label">Firma — Brows At Home</div><div class="sig-line"></div><div class="sig-label" style="margin-top:6px">Fecha</div><input class="field-input" type="date"></div>
+    </div>
+  </div>
+
+  <!-- NOTAS -->
+  <div class="screen" id="screen-notes">
+    <div class="section-head"><div class="section-head-title">Notas</div><button class="cal-btn" onclick="showScreen('index')" style="font-size:10px;letter-spacing:1px;width:auto;padding:0 10px;border-radius:2px">← Índice</button></div>
+    <div id="notesLines"></div>
+  </div>
+
+</div><!-- end main -->
+
+<!-- Bottom nav -->
+<div class="bottom-nav">
+  <button class="nav-item active" id="nav-index" onclick="showScreen('index')">
+    <span class="nav-icon">⊞</span><span class="nav-label">Índice</span>
+  </button>
+  <button class="nav-item" id="nav-daily" onclick="showScreen('daily')">
+    <span class="nav-icon">📅</span><span class="nav-label">Diario</span>
+  </button>
+  <button class="nav-item" id="nav-income" onclick="showScreen('income')">
+    <span class="nav-icon">💰</span><span class="nav-label">Finanzas</span>
+  </button>
+  <button class="nav-item" id="nav-intake" onclick="showScreen('intake')">
+    <span class="nav-icon">👤</span><span class="nav-label">Clientes</span>
+  </button>
+  <button class="nav-item" id="nav-notes" onclick="showScreen('notes')">
+    <span class="nav-icon">✏️</span><span class="nav-label">Notas</span>
+  </button>
+</div>
+
+<script>
+  const meses=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  const diasC=['Do','Lu','Ma','Mi','Ju','Vi','Sá'];
+  const diasM=['D','L','M','M','J','V','S'];
+
+  function showScreen(id){
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    const sc=document.getElementById('screen-'+id);
+    if(sc){sc.classList.add('active');sc.scrollTop=0;}
+    document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+    const navMap={index:'nav-index',daily:'nav-daily',income:'nav-income',expense:'nav-income',intake:'nav-intake',consent:'nav-intake',patch:'nav-intake',aftercare:'nav-intake',notes:'nav-notes',monthly:'nav-daily',yearly:'nav-daily',inventory:'nav-income'};
+    const navId=navMap[id]||'nav-index';
+    const navEl=document.getElementById(navId);
+    if(navEl)navEl.classList.add('active');
+    if(id==='monthly')renderCal();
+    if(id==='yearly')renderAnual();
+  }
+
+  // Modal
+  function openModal(){document.getElementById('modalOverlay').classList.add('open');setTimeout(()=>document.getElementById('newPageName').focus(),100);}
+  function closeModal(){document.getElementById('modalOverlay').classList.remove('open');document.getElementById('newPageName').value='';}
+  document.getElementById('newPageName').addEventListener('keydown',e=>{if(e.key==='Enter')createCustomPage();if(e.key==='Escape')closeModal();});
+  document.getElementById('modalOverlay').addEventListener('click',e=>{if(e.target===document.getElementById('modalOverlay'))closeModal();});
+
+  let cpCount=0;
+  function createCustomPage(){
+    const name=document.getElementById('newPageName').value.trim();
+    if(!name)return;
+    cpCount++;
+    const pid='custom-'+cpCount;
+    const sc=document.createElement('div');
+    sc.className='screen';sc.id='screen-'+pid;
+    sc.innerHTML=`<div class="section-head"><div class="section-head-title">${name}</div><button class="cal-btn" onclick="showScreen('index')" style="font-size:10px;letter-spacing:1px;width:auto;padding:0 10px;border-radius:2px">← Índice</button></div><textarea class="custom-textarea" placeholder="Escribe aquí..."></textarea>`;
+    document.querySelector('.main').appendChild(sc);
+    const grid=document.getElementById('indexGrid');
+    const empties=grid.querySelectorAll('[style*="cursor:default"]');
+    empties.forEach(e=>e.remove());
+    const item=document.createElement('div');
+    item.className='index-item';
+    item.setAttribute('onclick',`showScreen('${pid}')`);
+    item.innerHTML=`<span class="index-dot"></span><span class="index-label">${name}</span>`;
+    grid.appendChild(item);
+    if(grid.children.length%2!==0){const e=document.createElement('div');e.className='index-item';e.style.cssText='cursor:default';grid.appendChild(e);}
+    closeModal();
+    showScreen(pid);
+  }
+
+  // Diario
+  const horas=['7:00 AM','8:00 AM','9:00 AM','10:00 AM','11:00 AM','12:00 PM','1:00 PM','2:00 PM','3:00 PM','4:00 PM','5:00 PM','6:00 PM','7:00 PM','8:00 PM','9:00 PM'];
+  const tbEl=document.getElementById('timeBlocks');
+  horas.forEach(h=>{const b=document.createElement('div');b.className='time-block';b.innerHTML=`<span class="time-lbl">${h}</span><input class="time-inp" type="text" placeholder="">`;tbEl.appendChild(b);});
+  document.getElementById('dailyDate').valueAsDate=new Date();
+
+  // Mensual
+  let fechaActual=new Date();
+  function renderCal(){
+    const grid=document.getElementById('calendarGrid');grid.innerHTML='';
+    document.getElementById('monthName').textContent=meses[fechaActual.getMonth()]+' '+fechaActual.getFullYear();
+    diasC.forEach(d=>{const h=document.createElement('div');h.className='cal-hdr';h.textContent=d;grid.appendChild(h);});
+    const fd=new Date(fechaActual.getFullYear(),fechaActual.getMonth(),1).getDay();
+    const dim=new Date(fechaActual.getFullYear(),fechaActual.getMonth()+1,0).getDate();
+    const hoy=new Date();
+    for(let i=0;i<fd;i++){const e=document.createElement('div');e.className='cal-day empty';grid.appendChild(e);}
+    for(let d=1;d<=dim;d++){
+      const dia=document.createElement('div');dia.className='cal-day';dia.textContent=d;
+      if(d===hoy.getDate()&&fechaActual.getMonth()===hoy.getMonth()&&fechaActual.getFullYear()===hoy.getFullYear())dia.classList.add('today');
+      grid.appendChild(dia);
+    }
+  }
+  function changeMonth(dir){fechaActual=new Date(fechaActual.getFullYear(),fechaActual.getMonth()+dir,1);renderCal();}
+
+  // Anual
+  function renderAnual(){
+    const grid=document.getElementById('yearGrid');grid.innerHTML='';
+    const year=new Date().getFullYear();const hoy=new Date();
+    for(let m=0;m<12;m++){
+      const mini=document.createElement('div');
+      const mName=document.createElement('div');mName.className='mini-name';mName.textContent=meses[m].substring(0,3);mini.appendChild(mName);
+      const mg=document.createElement('div');mg.className='mini-grid';
+      diasM.forEach(d=>{const h=document.createElement('div');h.className='mini-hdr';h.textContent=d;mg.appendChild(h);});
+      const fd=new Date(year,m,1).getDay();const dim=new Date(year,m+1,0).getDate();
+      for(let i=0;i<fd;i++){const e=document.createElement('div');e.className='mini-d';mg.appendChild(e);}
+      for(let d=1;d<=dim;d++){const dia=document.createElement('div');dia.className='mini-d';dia.textContent=d;if(d===hoy.getDate()&&m===hoy.getMonth()&&year===hoy.getFullYear())dia.classList.add('today');mg.appendChild(dia);}
+      mini.appendChild(mg);grid.appendChild(mini);
+    }
+  }
+
+  // Finanzas
+  function addFinRow(t){
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td><input type="date" style="font-size:10px"></td><td><input type="text" placeholder="—"></td><td><input type="text" placeholder="—"></td><td><input type="number" placeholder="0.00" step="0.01" oninput="updateTotal('${t}')"></td>`;
+    document.getElementById(t+'Body').appendChild(tr);
+  }
+  function updateTotal(t){let total=0;document.querySelectorAll(`#${t}Body input[type="number"]`).forEach(i=>total+=parseFloat(i.value)||0);document.getElementById(t+'Total').textContent='$'+total.toFixed(2);}
+  for(let i=0;i<5;i++)addFinRow('income');
+  for(let i=0;i<5;i++)addFinRow('expense');
+
+  // Inventario
+  function addInvRow(){const tr=document.createElement('tr');tr.innerHTML=`<td><input type="text" placeholder="Producto"></td><td><input type="number" placeholder="0"></td><td><input type="number" placeholder="0.00" step="0.01"></td><td><input type="text" placeholder="En Stock"></td>`;document.getElementById('inventoryBody').appendChild(tr);}
+  for(let i=0;i<6;i++)addInvRow();
+
+  // Notas
+  const nl=document.getElementById('notesLines');
+  for(let i=0;i<25;i++){const line=document.createElement('div');line.className='note-line';const inp=document.createElement('input');inp.type='text';if(i===0)inp.placeholder='Comienza a escribir...';line.appendChild(inp);nl.appendChild(line);}
+
+  // Service Worker para uso offline
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  }
+
+  renderCal();
+</script>
+</body>
+</html>
